@@ -10,6 +10,7 @@ if [[ ${GB_CLEAN:-} != 1 ]]; then
   exec env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 TERM="${TERM:-dumb}" GB_CLEAN=1 bash "$0" "$@"
 fi
 cd /
+unset GB_GUIDED_INSTALL GB_PROBE_ONLY
 role='' requested=''
 while (( $# )); do
   case $1 in
@@ -148,7 +149,25 @@ ref=$(git -C "$src" log --first-parent -1 --format=%H origin/main -- deploy/rele
 [[ $ref =~ ^[0-9a-f]{40}$ ]] || fail '未找到正式发布'
 git -C "$src" checkout -q --detach "$ref"
 python3 -B "$src/deploy/release_tools.py" --root "$src"
-grep -q 'GB_GUIDED_INSTALL' "$src/deploy/bootstrap.sh" || fail '正式包尚未支持向导，请等待兼容正式包发布后重试'
-stage=初始化与服务验收
-export GB_GUIDED_INSTALL=1
-bash "$src/deploy/bootstrap.sh" "$role"
+entry=$src/deploy/bootstrap.sh
+[[ -f $entry && ! -L $entry ]] || fail '正式包缺少有效部署入口'
+if grep -Fqx 'if [[ ${GB_GUIDED_INSTALL:-} == 1 ]]; then' "$entry"; then
+  stage=初始化与服务验收
+  export GB_GUIDED_INSTALL=1
+else
+  # Fingerprint the reviewed legacy interface only, never select a release by version.
+  legacy=$(cd "$src/deploy" && sha256sum -b bootstrap.sh install-main.sh install-node.sh install-updater.sh lib.sh menu.sh repository.py | sha256sum)
+  [[ ${legacy%% *} == 9d1c27d286cdfa6b2a22b0d203bff1643e675cda70acc600b1badc207a67564b ]] ||
+    fail '最新正式包的部署接口未经确认，停止安装，不回选旧包'
+  [[ ${GB_PROBE_ONLY:-} != 1 ]] ||
+    fail '此正式包不支持探针快捷安装。普通节点注册会配置 UDP 转发，已停止。已有 Agent 可由主平台启用探针，不要加入加速线路。'
+  stage=兼容模式安装与菜单
+  echo '兼容模式：准备组件后打开管理面板。进入面板不代表已初始化、绑定或上线。'
+  if [[ $role == main ]]; then
+    echo '新装请选 02 初始化主平台，准备域名、证书邮箱和管理员信息。'
+  else
+    echo '新装请选 02 → 1 连接主平台，准备 HTTPS 地址和一次性节点令牌。普通节点会配置 UDP 转发。'
+  fi
+  echo '已有环境请先选 08 核对状态，勿重复注册。输入 00 退出。'
+fi
+bash "$entry" "$role"
