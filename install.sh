@@ -21,9 +21,13 @@ while (( $# )); do
   shift
 done
 if [[ -z $role ]]; then
-  echo '1 主平台   2 子节点   3 国内 NAT 探针（节点 Agent）   0 退出'
-  read -rp '请选择数字：' choice
-  case $choice in 1) role=main;; 2) role=node;; 3) role=probe;; 0) exit;; *) fail '选择无效';; esac
+  printf '%s\n' '========== 小哆啦 · 一键部署 ==========' \
+    '01 │ 安装主平台' \
+    '02 │ 安装子节点' \
+    '03 │ 安装国内 NAT 探针' \
+    '00 │ 退出' ''
+  read -rp '请输入选项：' choice
+  case $choice in 1|01) role=main;; 2|02) role=node;; 3|03) role=probe;; 0|00) exit;; *) fail '选择无效';; esac
 fi
 if [[ $role == probe ]]; then role=node; export GB_PROBE_ONLY=1; fi
 stage=系统预检
