@@ -5,15 +5,17 @@
 支持 Ubuntu 22.04、24.04、26.04 和 Debian 12、13，x86_64 或 ARM64，运行中的 systemd 247+。下载需要 curl 和 CA 证书。root 登录时可去掉 sudo。
 
 ```bash
-sudo bash -c 'set -eu; f=$(mktemp /tmp/duola.XXXXXXXX); trap "rm -f -- $f" EXIT; curl -qfsSL --proto "=https" --proto-redir "=https" --retry 2 --max-time 120 https://raw.githubusercontent.com/yanbinlti-glitch/duola-install/9bde750551158f60c8461cb3f812d0c2ff1b2489/install.sh -o "$f"; echo "d09221cc9adfbd93ce0d90495e2f5608647e2967b34e4497c4c06a738f54560e  $f" | sha256sum -c -; bash "$f"'
+sudo bash -c 'set -eu; f=$(mktemp /tmp/duola.XXXXXXXX); trap "rm -f -- $f" EXIT; curl -qfsSL --proto "=https" --proto-redir "=https" --retry 2 --max-time 120 https://raw.githubusercontent.com/yanbinlti-glitch/duola-install/726da16583ae968eb29c6c7346c11b562bf2d54c/install.sh -o "$f"; echo "efd8a9b7a26061b4b0269535b8991c6c4727838ee2938eeb6c36c372eee04107  $f" | sha256sum -c -; bash "$f"'
 ```
 
 ## 选择角色
 
-- **1 主平台**。先解析域名，放行 TCP 80、443，准备证书邮箱和管理员信息。
-- **2 子节点**。在主平台添加节点，准备 HTTPS 地址和对应的一次性注册令牌。普通节点会配置 UDP 转发，按线路需要放行实际端口。
-- **3 国内 NAT 探针**。仅支持具备探针模式的向导包。旧包会在调用安装器前停止，勿为绕过限制改选 2。已有节点 Agent 可在主平台启用探针，不加入加速线路。心跳不能证明 UDP 业务可用。
-- **0 退出**。已下载脚本也可运行 `sudo bash install.sh`，或追加 `main`、`node`、`probe`。
+安装菜单按行显示，兼容输入 01、02、03、00，也支持原来的 1、2、3、0。
+
+- **01 安装主平台**。先解析域名，放行 TCP 80、443，准备证书邮箱和管理员信息。
+- **02 安装子节点**。在主平台添加节点，准备 HTTPS 地址和对应的一次性注册令牌。普通节点会配置 UDP 转发，按线路需要放行实际端口。
+- **03 安装国内 NAT 探针**。仅支持具备探针模式的向导包。旧包会在调用安装器前停止，勿为绕过限制改选 02。已有节点 Agent 可在主平台启用探针，不加入加速线路。心跳不能证明 UDP 业务可用。
+- **00 退出**。已下载脚本也可运行 `sudo bash install.sh`，或追加 `main`、`node`、`probe`。
 
 **兼容模式**会准备程序和更新组件，自动打开数字面板。新主平台选 **02** 初始化，新子节点选 **02 → 1** 连接。进入面板不代表服务已上线。已有环境先选 **08** 查看状态，勿重复注册。
 
